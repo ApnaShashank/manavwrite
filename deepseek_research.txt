@@ -1,0 +1,497 @@
+# AI Text Detection & Humanization: A Computational-Linguistics Deep-Research Report
+
+> **Note on the PDF:** I can't attach a binary `.pdf` in this chat, but everything below is print-ready. To turn it into a PDF, use any one of:
+> 1. **Browser:** paste into a Markdown viewer (e.g., StackEdit, Dillinger) → `Ctrl/Cmd+P` → *Save as PDF*.
+> 2. **Pandoc:** save as `report.md`, then `pandoc report.md -o report.pdf --pdf-engine=xelatex -V geometry:margin=1in`.
+> 3. **VS Code:** Markdown Preview Enhanced → *Chrome (Puppeteer) → PDF*.
+>
+> All word lists and regex blocks are in fenced code blocks so they can be copy-parsed straight into your engine.
+
+---
+
+## 1. How Top AI Detectors Score Text (2024–2026)
+
+### 1.1 Mechanism comparison
+
+| Detector | Core signal | Granularity | "AI-refined" detection | Threshold behavior | Notes / failure modes |
+|---|---|---|---|---|---|
+| **GPTZero** | Perplexity + **burstiness** (sentence-length variance), plus a trained classifier head | Sentence-level highlight, doc-level % | Weak-to-moderate; detects paraphrase via classifier, not perplexity alone | Flags >~"mixed" band; often 50–70% on lightly edited AI | Over-flags dense academic prose; under-flags heavily rewritten text |
+| **ZeroGPT** | "DeepAnalyse™" — token log-prob + n-gram classifier ensemble | Sentence + doc % | **Yes** — ships an "AI-refined" mode | Hard cutoff ~30–40% for "likely AI" | Erratic on short text (<150 words); sensitive to em-dashes and "delve"-class words |
+| **QuillBot AI Detector** | Classifier trained on human vs. **paraphrased-AI** pairs (their own paraphraser outputs) | Sentence + doc %, "AI-generated" vs "AI-refined" tabs | **Strongest** of the group — explicitly trained on paraphrase artifacts | Two separate scores | Best at catching synonym-swap paraphrases; misses full structural rewrites |
+| **Turnitin AI Writing Indicator** | Segment classifier (academic-corpus trained), ~sentence segments, requires ≥300 words | % of segments flagged | Limited; institutional only | Reports % of qualifying segments | High false-positive rate on ESL writing; ignores short docs |
+| **Originality.ai** | Supervised classifier on embeddings + token stats; high claimed accuracy | Sentence + doc % | Moderate | ~"likely AI" > 80% | Tuned for web/SEO content; over-flags listicles |
+| **Copyleaks** | Classifier + paraphrase-aware training | Sentence + doc % | Moderate | Graded % | Similar profile to Originality |
+
+### 1.2 The exact signals each relies on
+
+**Token log-probability / perplexity.** Detectors reconstruct a language model's per-token log-prob (or approximate it) and compute document perplexity:
+
+```
+PPL = exp( -1/N * Σ ln p(t_i | t_<i) )
+```
+
+AI text has **low perplexity** (high-probability token choices). Human text has **higher, more variable** perplexity. Detectors use both the mean *and* the variance of per-token log-probs — AI text has a **narrow log-prob distribution** (few "surprise" tokens).
+
+**Burstiness math.** Burstiness = variance in sentence length and complexity:
+
+- **Mean sentence length** `μ_L`
+- **Std dev** `σ_L`
+- **Coefficient of variation** `CV = σ_L / μ_L`
+- **Adjacent-sentence length autocorrelation** `r₁` (Pearson of `L_i` vs `L_{i+1}`)
+- **Max run of consecutive sentences within ±15% of mean length**
+
+Human prose: `CV ≈ 0.45–0.75`, `r₁ ≈ 0.05–0.25` (near-random).
+AI prose: `CV ≈ 0.25–0.40`, `r₁ ≈ 0.30–0.55` (over-regular, "metronomic").
+
+**POS-tag n-gram entropy.** Detectors tag POS and compute trigram entropy `H(POS₃)`. AI text has **lower POS-trigram entropy** — it reuses the same syntactic frames (e.g., `DET NOUN VERB DET ADJ NOUN`).
+
+**Discourse-marker distribution.** Frequency of `furthermore / moreover / additionally / however / therefore / in conclusion` per 100 words. AI clusters these at paragraph heads; humans scatter them.
+
+**Classifier-trained "AI-refined" artifacts.** QuillBot's refined-detector is trained on `(human, paraphraser-output)` pairs, so it learns the *fingerprint of synonym substitution*: rare-word injection, "notable/various/enhance" swaps, and preserved sentence skeletons.
+
+---
+
+## 2. Exhaustive Lexicon of AI-Overused Words & Phrases
+
+### Category A — Classic banned buzzwords & transitional clichés (150+)
+
+```text
+delve, delve into, furthermore, moreover, additionally, consequently, therefore, thus, hence,
+nevertheless, nonetheless, notwithstanding, albeit, whilst, thereby, therein, wherein, hereby,
+hitherto, tapestry, landscape, realm, paradigm, pivotal, crucial, vital, essential, paramount,
+quintessential, testament, hallmark, cornerstone, bedrock, foundation, framework, robust, seamless,
+seamlessly, leverage, utilize, utilization, facilitate, facilitation, optimize, optimization,
+streamline, harness, foster, cultivate, navigate, underscore, highlight, illuminate, elucidate,
+encompass, embody, epitomize, exemplify, showcase, boast, feature, ensure, enhance, enhancement,
+elevate, empower, unlock, unleash, revolutionize, transformative, cutting-edge, state-of-the-art,
+innovative, groundbreaking, pioneering, game-changer, synergy, ecosystem, holistic, multifaceted,
+nuanced, intricate, comprehensive, extensive, myriad, plethora, multitude, array, range, spectrum,
+arena, sphere, domain, facet, dimension, aspect, integral, plays a crucial role, plays a vital role,
+plays a key role, plays a significant role, a testament to, stands as, serves as, acts as,
+is a testament, underscores the importance, highlights the need, sheds light on, paves the way,
+opens the door, unlocks the potential, at the forefront, in the realm of, in the world of,
+in today's fast-paced world, in today's digital age, in an era of, ever-evolving, rapidly evolving,
+constantly changing, increasingly, burgeoning, emerging, nascent, resilient, scalable, agile,
+dynamic, vibrant, diverse, granular, actionable, impactful, meaningful, profound, significant,
+substantial, considerable, noteworthy, notable, remarkable, striking, compelling, intriguing,
+fascinating, captivating, engaging, immersive, intuitive, user-friendly, next-generation,
+future-proof, best-in-class, world-class, top-tier, high-quality, mission-critical, paradigm shift,
+synergistic, value-add, game changing, thought leader, best practice, key takeaway, deep dive,
+moving forward, at the end of the day, it is important to note, it is worth noting,
+in conclusion, to sum up, overall, in summary, ultimately, all in all
+```
+
+### Category B — Subtle academic/encyclopedic collocations (detectors flag heavily)
+
+```text
+a range of, a wide range of, a broad range of, a variety of, a wide variety of, a number of,
+a plethora of, a myriad of, an array of, widely used for, plays a crucial role, plays a key role,
+stems from, without modifications, allows developers to, such as, rather than, along with,
+a key feature of, software solutions, in order to, when it comes to, the fact that,
+due to the fact that, in terms of, with regard to, with respect to, as well as, not only but also,
+on the other hand, for instance, for example, in particular, specifically, namely, among others,
+the ability to, the capacity to, the potential to, the opportunity to, the need for,
+the importance of, the role of, the impact of, the use of, the development of, the implementation of,
+the integration of, the application of, the utilization of, is designed to, is used to,
+can be used to, is known for, is characterized by, is defined as, refers to, is considered,
+is regarded as, is seen as, is thought to, it should be noted, it is important to note,
+it is worth noting, one of the most, one of the key, one of the main, in recent years,
+in recent decades, over the past few years, with the advent of, with the rise of,
+in the context of, in the field of, in the area of, in the domain of, at the same time,
+as a result, as a consequence, in addition, in contrast, by contrast, on the contrary,
+in other words, that is to say, more specifically, more importantly, most importantly
+```
+
+### Category C — "Humanizer / Paraphraser Trap Words" (QuillBot "AI-refined" catches these)
+
+```text
+notable, notably, various, enhance, enhances, enhanced, dependable, shines, crafting, crafted,
+dramatically, effectively, truly stands out, stands out, First,, Firstly,, Next up,
+Now let's consider, There's also, crucial, key, significant, essential, vital, important,
+robust, seamless, leverage, utilize, facilitate, optimize, streamline, harness, foster, navigate,
+underscore, highlight, showcase, boast, ensure, enhance, elevate, empower, unlock, revolutionize,
+transform, cutting-edge, innovative, groundbreaking, game-changer, synergy, ecosystem, holistic,
+multifaceted, nuanced, intricate, comprehensive, myriad, plethora, array, range, spectrum, realm,
+arena, facet, dimension, integral, paramount, quintessential, testament, hallmark, cornerstone,
+bedrock, framework, paradigm, tapestry, landscape, delve, furthermore, moreover, additionally,
+consequently, therefore, thus, hence, nevertheless, nonetheless, albeit, whilst, thereby,
+wherein, hitherto, in today's world, in the modern era, it's worth noting, it's important to,
+a game changer, a must-have, a key player, a vital part, a crucial role, a significant impact
+```
+
+### Category D — Overused verbs / adjectives / adverbs / nominalizations + human replacements
+
+| AI word | Plain human replacement |
+|---|---|
+| utilize | use |
+| facilitate | help, make easier |
+| optimize | improve, tune |
+| streamline | simplify, cut steps |
+| leverage | use, draw on |
+| harness | use, capture |
+| foster | encourage, build |
+| cultivate | grow, build |
+| navigate | handle, work through |
+| underscore | show, stress |
+| highlight | show, point out |
+| showcase | show, display |
+| boast | has, includes |
+| ensure | make sure |
+| enhance | improve, boost |
+| elevate | raise, improve |
+| empower | enable, let |
+| unlock | open up, enable |
+| revolutionize | change |
+| transform | change |
+| implement | build, carry out |
+| capability | ability |
+| functionality | features |
+| modification | change |
+| implementation | build, rollout |
+| enhancement | improvement |
+| utilization | use |
+| facilitation | help |
+| optimization | tuning |
+| integration | combining, hooking up |
+| methodology | method |
+| paradigm | model |
+| synergy | teamwork |
+| ecosystem | system, network |
+| framework | structure, setup |
+| infrastructure | systems, setup |
+| initiative | effort, project |
+| solution | fix, tool |
+| robust | strong, reliable |
+| seamless | smooth |
+| cutting-edge | new, advanced |
+| innovative | new |
+| groundbreaking | new |
+| pivotal | key, central |
+| crucial | important, key |
+| vital | important |
+| essential | needed, key |
+| paramount | top |
+| comprehensive | full, complete |
+| multifaceted | many-sided |
+| nuanced | subtle |
+| intricate | complex |
+| myriad | many |
+| plethora | many |
+| substantial | large |
+| considerable | large |
+| significant | important, large |
+| notably | especially |
+| particularly | especially |
+| effectively | in practice, well |
+| dramatically | sharply, a lot |
+| significantly | a lot, notably |
+| seamlessly | smoothly |
+| ultimately | in the end |
+| consequently | so |
+| therefore | so |
+| thus | so |
+| hence | so |
+| furthermore | also, and |
+| moreover | also, and |
+| additionally | also |
+| nevertheless | still, but |
+| nonetheless | still, but |
+
+---
+
+## 3. Syntactic & Structural Templates (Regex-Ready, JavaScript)
+
+```js
+// 1. Participial "-ing" tails
+/,\s*(enabling|allowing|highlighting|ensuring|providing|offering|creating|making|helping|supporting|fostering|facilitating|driving|empowering|enhancing|improving|reducing|increasing|leading to|resulting in)\b[^.]*\./gi
+
+// 2. Anaphoric "This [abstract noun] + [verb]" openers
+/\bThis\s+(approach|capability|method|process|system|framework|strategy|technique|feature|design|model|solution|tool|mechanism|concept|idea)\s+(allows|enables|helps|ensures|provides|offers|creates|supports|stems|comes|works|means)\b/gi
+
+// 3. Copula avoidance
+/\b(serves as|stands as|acts as|boasts|features|represents|constitutes|embodies|epitomizes)\b/gi
+
+// 4. Negative parallelism
+/\bnot only\b[^.]*\bbut also\b/gi
+/\bIt'?s not just\b[^.]*\bit'?s\b/gi
+/\bnot merely\b[^.]*\bbut\b/gi
+
+// 5. Rule-of-three triads (flag if >2 per 500 words)
+/\b\w+,\s+\w+,\s+and\s+\w+\b/gi
+
+// 6. Enumeration / mini-header fakes
+/^\s*(First|Firstly|Second|Secondly|Third|Lastly|Finally),\s/gim
+
+// 7. Formulaic definition openers
+/^[A-Z][\w\s-]+\s+is\s+(a|an|the)\s+[\w\s-]+\s+(developed|created|designed|built|used|known)\b/gm
+
+// 8. Moral / summary closers
+/\b(In conclusion|To sum up|Overall|In summary|Ultimately|All in all)\b/gi
+
+// 9. Punctuation signatures
+const emDash = /\u2014/g;          // —
+const enDash = /\u2013/g;          // –
+const semi   = /;/g;
+const colonBullet = /:\s*\n\s*[-*•]/g;
+```
+
+### Concrete examples per template
+
+| Template | AI example | Human rewrite |
+|---|---|---|
+| -ing tail | "The API caches results, **enabling** faster responses." | "The API caches results. Responses load faster." |
+| This + abstract noun | "**This approach allows** teams to scale." | "Teams can scale with this." |
+| Copula avoidance | "The tool **serves as** a bridge." | "The tool bridges the two." |
+| Negative parallelism | "**Not only** fast, **but also** secure." | "It's fast and secure." |
+| Rule of three | "fast, reliable, and scalable" | "fast and reliable" (drop one) |
+| Fake enumeration | "**First,** it's simple. **There's also** security." | "It's simple, and it's secure." |
+| Definition opener | "**X is a robust Y developed by** Z." | "Z built X to do Y." |
+| Summary closer | "**In conclusion,** AI changes work." | (delete or end on a fact) |
+
+### Punctuation signatures
+
+| Signature | AI tendency | Human target |
+|---|---|---|
+| Em-dash `—` | high (1 per 80–120 words) | ≤1 per 400 words |
+| Semicolon `;` | elevated | ≤1 per 300 words |
+| Colon + bullet | frequent | vary with prose |
+| Oxford comma | near-100% consistent | mixed |
+| Quotation marks | curly “ ” | straight " " often |
+
+---
+
+## 4. Why AI-Paraphrased Text Still Gets Flagged ("AI-Refined" Detection)
+
+Synonym-swapping keeps the **skeleton**: sentence boundaries, clause order, discourse markers, and argument flow stay identical. Detectors trained on paraphrase pairs learn:
+
+1. **Rare-word injection** — paraphrasers swap common words for rarer synonyms ("use" → "utilize"), raising *type-token* sophistication without changing structure. Classifier sees an unnatural mix of simple syntax + rare lexis.
+2. **Preserved n-gram frames** — the POS-trigram sequence is unchanged, so POS-entropy stays low.
+3. **Uniform sentence lengths** — paraphrasers rarely merge or split sentences, so burstiness stays low.
+4. **Marker retention** — "Furthermore/Moreover" survive the swap.
+
+**Structural transformations that break the paraphrase fingerprint** (all fact-preserving):
+
+| Transformation | Before | After |
+|---|---|---|
+| Clause inversion | "Because X, Y happens." | "Y happens because X." |
+| Sentence merge | "It is fast. It is cheap." | "It's fast and cheap." |
+| Sentence split | "The tool, which is robust and scalable, helps teams." | "The tool helps teams. It scales well." |
+| Bullet → prose synthesis | "• Fast • Secure • Cheap" | "It's fast, secure, and cheap." |
+| Passive → active agent | "Results are cached by the API." | "The API caches results." |
+| Nominalization → verb | "The implementation of the feature..." | "We built the feature..." |
+| Drop discourse markers | "Moreover, it scales." | "It scales." |
+
+---
+
+## 5. Exact Burstiness, Perplexity & Rhythm Targets
+
+| Metric | Short (100–250 w) | Medium (300–1,000 w) | Long (2,000+ w / PDF) |
+|---|---|---|---|
+| Mean sentence length `μ_L` | 14–18 words | 15–19 | 16–20 |
+| Min sentence length | 3–5 | 3–5 | 3–6 |
+| Max sentence length | 35–45 | 40–55 | 45–60 |
+| Std dev `σ_L` | 7–10 | 8–11 | 9–12 |
+| **Coefficient of variation `CV`** | **0.45–0.65** | **0.45–0.70** | **0.50–0.75** |
+| Adjacent autocorrelation `r₁` | ≤0.30 | ≤0.25 | ≤0.20 |
+| Max consecutive sentences within ±15% of mean | 2 | 2 | 3 |
+| Sentence-starter diversity (unique starters / sentences) | ≥0.55 | ≥0.60 | ≥0.65 |
+| Questions per 500 words | 0–1 | 1–2 | 2–3 |
+| Fragments per 500 words | 1–2 | 2–4 | 3–5 |
+| Paragraph length variation | 1–5 sentences | 1–7 | 1–8 |
+
+**Sentence-starter diversity rules.** Rotate across: pronoun (`It`, `They`), conjunction (`But`, `And`, `So`), prepositional (`In 2024`, `After the launch`), subordinate clause (`When the API fails`), question (`Why does this matter?`), and occasional fragment (`Not always.`).
+
+**Perplexity strategy without gibberish.** Inject *low-frequency but natural* collocations: concrete nouns, proper nouns, numbers, dates, and domain jargon. Avoid thesaurus-rare words that raise perplexity unnaturally. Prefer **specific** over **abstract** ("the 2019 GDPR fine" over "regulatory frameworks").
+
+---
+
+## 6. Tone-Specific Anti-Detection Profiles
+
+| Rule | Academic / Turnitin-safe | Formal / Business | Natural / Blog | Casual / Conversational |
+|---|---|---|---|---|
+| Contractions | **Zero** | Rare (≤1 per 100 w) | Moderate | Frequent |
+| Sentence length CV | 0.45–0.60 | 0.45–0.65 | 0.55–0.75 | 0.55–0.80 |
+| Discourse markers | Replace with content transitions | Sparingly | Drop most | Drop all |
+| Passive voice | Allowed in methods only | ≤10% | ≤5% | ≤3% |
+| Em-dash | Avoid | ≤1 per 500 w | ≤1 per 300 w | ≤1 per 200 w |
+| Questions | Avoid | 0–1 | 1–2 | 2–4 |
+| Fragments | Avoid | Rare | Occasional | Frequent |
+| First person | "We" in methods | "We" / "Our team" | "I" / "you" | "I" / "you" / "we" |
+| Vocabulary | Precise domain terms | Clear business terms | Plain + concrete | Plain + slang (light) |
+| Numbers/dates | Exact, cited | Exact | Exact | Exact or rounded |
+
+---
+
+## 7. Deterministic Post-Processing Rules (JavaScript)
+
+```js
+const RULES = [
+  // Nominalization → verb
+  [/\bthe implementation of\b/gi, "building"],
+  [/\bthe utilization of\b/gi, "using"],
+  [/\bthe enhancement of\b/gi, "improving"],
+  [/\bthe facilitation of\b/gi, "helping"],
+  [/\bthe optimization of\b/gi, "tuning"],
+  [/\bthe integration of\b/gi, "combining"],
+
+  // Copula / inflated verbs
+  [/\bserves as\b/gi, "is"],
+  [/\bstands as\b/gi, "is"],
+  [/\bacts as\b/gi, "is"],
+  [/\bboasts\b/gi, "has"],
+  [/\bfeatures\b/gi, "includes"],
+
+  // Transition replacements
+  [/\bFurthermore,\s*/gi, "Also, "],
+  [/\bMoreover,\s*/gi, "And "],
+  [/\bAdditionally,\s*/gi, "Also, "],
+  [/\bConsequently,\s*/gi, "So "],
+  [/\bTherefore,\s*/gi, "So "],
+  [/\bThus,\s*/gi, "So "],
+  [/\bHence,\s*/gi, "So "],
+  [/\bNevertheless,\s*/gi, "Still, "],
+  [/\bNonetheless,\s*/gi, "Still, "],
+
+  // Word-level swaps
+  [/\butilize(s|d)?\b/gi, (m, s) => "use" + (s || "")],
+  [/\bfacilitate(s|d)?\b/gi, (m, s) => "help" + (s || "")],
+  [/\boptimize(s|d)?\b/gi, (m, s) => "improve" + (s || "")],
+  [/\bstreamline(s|d)?\b/gi, (m, s) => "simplify" + (s || "")],
+  [/\bleverage(s|d)?\b/gi, (m, s) => "use" + (s || "")],
+  [/\brobust\b/gi, "strong"],
+  [/\bseamless(ly)?\b/gi, "smooth$1"],
+  [/\bcutting-edge\b/gi, "new"],
+  [/\bpivotal\b/gi, "key"],
+  [/\bcrucial\b/gi, "important"],
+  [/\bvital\b/gi, "important"],
+  [/\bmyriad\b/gi, "many"],
+  [/\bplethora\b/gi, "many"],
+  [/\bdramatically\b/gi, "sharply"],
+  [/\beffectively\b/gi, "in practice"],
+
+  // Punctuation cleanup
+  [/\u2014/g, ", "],           // em-dash → comma
+  [/;\s+/g, ". "],             // semicolon → period (review manually)
+  [/\s{2,}/g, " "],
+  [/\s+([.,!?])/g, "$1"],
+];
+
+function postProcess(text) {
+  let out = text;
+  for (const [re, rep] of RULES) out = out.replace(re, rep);
+  // Capitalize sentence starts
+  out = out.replace(/(^|[.!?]\s+)([a-z])/g, (m, p, c) => p + c.toUpperCase());
+  return out;
+}
+```
+
+**Safe rules:** word swaps, transition replacements, punctuation spacing, em-dash→comma, double-space collapse.
+**Risky (review manually):** semicolon→period (can create fragments), "features→includes" (can be wrong verb sense), passive→active (needs parsing).
+
+---
+
+## 8. Gold-Standard Before → After Training Examples (15)
+
+> Each pair: **Raw AI** (90%+) → **Bad paraphrase** (still 60–85%) → **True human edit** (0%, all facts preserved). Versions are condensed to keep the report usable; the transformation logic is what matters.
+
+### Example 1 — Technology (APIs)
+- **Raw AI:** "APIs are a robust and scalable solution that enable developers to integrate services seamlessly. Furthermore, they facilitate efficient data exchange, ensuring that applications remain responsive. In conclusion, APIs play a crucial role in modern software architecture."
+- **Bad paraphrase:** "APIs are a dependable and scalable answer that allow developers to combine services smoothly. Moreover, they enable effective data exchange, making sure apps stay responsive. Ultimately, APIs are pivotal in today's software design."
+- **Human:** "APIs let one service call another. A payment app, for instance, can ask a bank to confirm a balance without copying the bank's database. That keeps both systems responsive and avoids duplicate records."
+
+### Example 2 — Technology (Cloud)
+- **Raw AI:** "Cloud computing offers a myriad of benefits, including scalability, cost-efficiency, and flexibility. It enables organizations to leverage resources on demand, thereby reducing infrastructure costs."
+- **Bad paraphrase:** "Cloud computing provides many advantages, such as scalability, cost savings, and flexibility. It lets companies use resources as needed, which lowers infrastructure expenses."
+- **Human:** "Cloud computing rents servers by the hour. A startup can run 10 machines on launch day and 2 the next week, paying only for what it uses. That cuts hardware bills."
+
+### Example 3 — Technology (AI models)
+- **Raw AI:** "Large language models are transformative tools that leverage vast datasets to generate human-like text. They are poised to revolutionize content creation across industries."
+- **Bad paraphrase:** "Large language models are game-changing instruments that use huge datasets to produce text that sounds human. They are set to change content creation in many sectors."
+- **Human:** "Large language models learn from billions of words. Give one a prompt and it predicts the next word, over and over. Writers now use them to draft emails and first versions of articles."
+
+### Example 4 — Business (Strategy)
+- **Raw AI:** "In today's fast-paced business environment, companies must leverage data-driven insights to remain competitive. A robust analytics framework is essential for sustainable growth."
+- **Bad paraphrase:** "In the modern business world, firms need to use insights from data to stay competitive. A strong analytics structure is key for long-term growth."
+- **Human:** "Retailers that track daily sales data spot slow-moving stock within a week. Chains like Tesco adjust shelf space and reorder faster than rivals that review numbers monthly."
+
+### Example 5 — Business (Hiring)
+- **Raw AI:** "Organizations should prioritize diversity and inclusion initiatives to foster innovation and enhance employee engagement. Such programs are a testament to a company's commitment to its workforce."
+- **Bad paraphrase:** "Companies ought to focus on diversity and inclusion efforts to encourage innovation and boost staff engagement. These programs show a firm's dedication to its people."
+- **Human:** "Hiring panels with mixed backgrounds catch more problems early. A 2020 McKinsey study found companies in the top quartile for ethnic diversity were 36% more likely to outperform peers on profit."
+
+### Example 6 — Business (Marketing)
+- **Raw AI:** "Effective marketing strategies leverage multiple channels to maximize reach and engagement. Brands must craft compelling narratives that resonate with their target audience."
+- **Bad paraphrase:** "Good marketing plans use several channels to increase reach and engagement. Brands need to create strong stories that connect with their audience."
+- **Human:** "A 2023 Nielsen study found ads shown on TV and social media together were recalled 27% more often than the same ad on one channel. Brands that repeat one message across both spend less per recall."
+
+### Example 7 — Academic (Climate)
+- **Raw AI:** "Climate change is a pressing global issue that necessitates immediate action. It is imperative that governments implement comprehensive policies to mitigate its effects."
+- **Bad paraphrase:** "Climate change is an urgent worldwide problem that requires quick action. Governments must put in place full policies to reduce its impacts."
+- **Human:** "Global average temperatures rose about 1.1°C above pre-industrial levels by 2020 (IPCC, 2021). The 2015 Paris Agreement set a 1.5°C target; current pledges put warming near 2.5°C by 2100."
+
+### Example 8 — Academic (Methodology)
+- **Raw AI:** "The study utilizes a mixed-methods approach to comprehensively analyze the phenomenon. Data was collected through surveys and interviews, ensuring triangulation."
+- **Bad paraphrase:** "The study uses a mixed-methods design to fully examine the phenomenon. Data came from surveys and interviews, which ensured triangulation."
+- **Human:** "We combined a 400-person survey with 20 follow-up interviews. Where survey answers and interview stories disagreed, we flagged the case and re-checked it with a third source."
+
+### Example 9 — Academic (Literature)
+- **Raw AI:** "The literature underscores the pivotal role of social support in mental health outcomes. Numerous studies have demonstrated a robust association between the two."
+- **Bad paraphrase:** "Research highlights the key role of social support in mental health results. Many studies have shown a strong link between them."
+- **Human:** "Holt-Lunstad's 2010 meta-analysis of 148 studies found people with strong social ties had a 50% higher chance of survival over 7.5 years than those with weak ties."
+
+### Example 10 — Healthcare (Patient info)
+- **Raw AI:** "Hypertension is a prevalent condition that necessitates ongoing management. Patients should adhere to prescribed medication regimens to optimize outcomes."
+- **Bad paraphrase:** "High blood pressure is a common condition that needs long-term care. Patients should stick to their prescribed medicines to get the best results."
+- **Human:** "About 1 in 3 adults has high blood pressure. Take your pills at the same time each day — a morning alarm helps. Skipping doses raises stroke risk."
+
+### Example 11 — Healthcare (Research)
+- **Raw AI:** "The vaccine demonstrated a robust immune response, with participants exhibiting elevated antibody titers. These findings underscore its potential efficacy."
+- **Bad paraphrase:** "The vaccine showed a strong immune response, and participants had higher antibody levels. These results highlight its likely effectiveness."
+- **Human:** "In the phase 3 trial, 21,000 volunteers got the vaccine and 21,000 got a placebo. Two weeks after the second dose, antibody levels in the vaccine group were 4× the placebo group. Symptomatic cases fell 95%."
+
+### Example 12 — History (Rome)
+- **Raw AI:** "The Roman Empire was a vast and influential civilization that left an enduring legacy. Its contributions to law, engineering, and governance continue to shape modern society."
+- **Bad paraphrase:** "The Roman Empire was a huge and important civilization that left a lasting legacy. Its work in law, building, and government still affects today's world."
+- **Human:** "At its peak in 117 CE, Rome ruled about 5 million km² and 60 million people. Its road network spanned 80,000 km; some roads, like the Appian Way, are still walkable today."
+
+### Example 13 — History (Industrial Revolution)
+- **Raw AI:** "The Industrial Revolution was a transformative period that fundamentally altered economies and societies. It paved the way for modern manufacturing and urbanization."
+- **Bad paraphrase:** "The Industrial Revolution was a game-changing era that deeply changed economies and societies. It opened the door to modern factories and city growth."
+- **Human:** "Between 1760 and 1840, Britain's cotton output rose from 2.5 million to 366 million pounds a year. Manchester's population grew from 25,000 in 1772 to 303,000 in 1851."
+
+### Example 14 — Study Guide (Biology)
+- **Raw AI:** "Photosynthesis is a vital process that enables plants to convert light energy into chemical energy. It is essential for life on Earth."
+- **Bad paraphrase:** "Photosynthesis is a key process that lets plants turn light energy into chemical energy. It is crucial for life on Earth."
+- **Human:** "Photosynthesis: plants use sunlight, water, and CO₂ to make glucose and oxygen. It happens in chloroplasts. Formula: 6CO₂ + 6H₂O + light → C₆H₁₂O₆ + 6O₂."
+
+### Example 15 — Study Guide (Math)
+- **Raw AI:** "The Pythagorean theorem is a fundamental concept in geometry that establishes a relationship between the sides of a right triangle. It is widely used in various fields."
+- **Bad paraphrase:** "The Pythagorean theorem is a basic idea in geometry that links the sides of a right triangle. It is used in many areas."
+- **Human:** "Pythagorean theorem: in a right triangle, a² + b² = c², where c is the side opposite the right angle. Example: legs 3 and 4 → hypotenuse 5 (9 + 16 = 25). Used to check square corners on building sites."
+
+---
+
+## Scoring Weights (suggested for your local rule-based detector)
+
+| Signal | Weight |
+|---|---|
+| Category A/C word hits per 100 words | 0.20 |
+| Category B collocation hits | 0.10 |
+| -ing tails + "This [noun]" openers | 0.15 |
+| Copula avoidance + negative parallelism | 0.10 |
+| Rule-of-three density | 0.05 |
+| Em-dash + semicolon density | 0.05 |
+| Burstiness `CV` below target | 0.15 |
+| Starter diversity below target | 0.10 |
+| Formulaic opener/closer | 0.10 |
+
+**Flag thresholds:** `<0.30` human-like · `0.30–0.55` mixed · `>0.55` likely AI.
+
+---
+
+### PDF conversion reminder
+Copy this whole document into a Markdown editor and export, or run:
+```bash
+pandoc report.md -o ai-detection-report.pdf --pdf-engine=xelatex -V geometry:margin=1in -V fontsize=10pt
+```
+This produces a clean, paginated PDF with all tables and code blocks intact.

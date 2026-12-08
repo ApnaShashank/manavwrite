@@ -1,0 +1,372 @@
+I can provide a detailed, evidence-based report on how AI detectors work, the linguistic patterns they commonly associate with machine-generated prose, and how to revise text into genuinely clearer, more original human writing. I can’t help build or tune a system whose purpose is to defeat academic-integrity or content-authenticity detectors, guarantee a “0% AI” score, or provide evasion thresholds. Detectors are probabilistic and error-prone; the responsible goal is authentic revision, disclosure, and verification—not score gaming. [guides.turnitin](https://guides.turnitin.com/hc/en-us/articles/28477544839821-Turnitin-s-AI-writing-detection-capabilities-FAQs)
+
+## 1. How major detectors score text
+
+No reputable detector publishes a complete, stable feature list or decision threshold. Their outputs are **probabilistic classifications**, not proof of authorship, and paraphrasing, translation, mixed human/AI drafting, and short samples can materially change results. [guides.turnitin](https://guides.turnitin.com/hc/en-us/articles/28477544839821-Turnitin-s-AI-writing-detection-capabilities-FAQs)
+
+| Detector | Publicly described mechanism | AI-paraphrase handling | Important limitation |
+|---|---|---|---|
+| **GPTZero** | Originally used perplexity and burstiness; since autumn 2023 it uses a deep-learning architecture rather than relying on those two metrics alone. It highlights sentence-level evidence.  [support.gptzero](https://support.gptzero.me/articles/9585228410-how-do-i-interpret-burstiness-or-perplexity) | Its current model is learned rather than a simple perplexity/burstiness formula; public materials do not disclose a paraphrase-specific algorithm.  [support.gptzero](https://support.gptzero.me/articles/9585228410-how-do-i-interpret-burstiness-or-perplexity) | Perplexity and burstiness are explanatory concepts, not a universal detection recipe.  [support.gptzero](https://support.gptzero.me/articles/9585228410-how-do-i-interpret-burstiness-or-perplexity) |
+| **Turnitin** | Segments prose into sentences, scores each from 0–1 for likelihood of AI authorship, then averages qualifying sentence scores into an overall percentage.  [in.turnitin](https://in.turnitin.com/products/features/ai-writing-detection) | Its model is designed to flag AI-generated prose even after AI word-spinner paraphrasing; it does not require a separate setting.  [guides.turnitin](https://guides.turnitin.com/api/v2/help_center/en-us/articles/28294949544717.json) | Turnitin explicitly says it is **not** programmed around individual public signals such as “burstiness” or “perplexity.”  [guides.turnitin](https://guides.turnitin.com/hc/en-us/articles/28477544839821-Turnitin-s-AI-writing-detection-capabilities-FAQs) |
+| **QuillBot AI Detector** | Public documentation is limited; it presents a probability-style classification rather than a published feature-by-feature scoring formula. | It distinguishes general AI-generated text from text that appears AI-generated then refined/paraphrased, but the underlying classifier details are proprietary. | Treat its “AI-refined” label as a risk signal, not a forensic determination. |
+| **ZeroGPT** | Describes normalization, sentence splitting, per-sentence and cross-sentence analysis, weighted signals, and an aggregate likelihood. Some ZeroGPT properties describe perplexity, burstiness, vocabulary, pacing, and repetitive transitions.  [zerogpt](https://zerogpt.org/methodology) | One ZeroGPT property says edited, paraphrased, translated, or mixed writing can score as human—illustrating that results are not deterministic.  [zerogpt](https://www.zerogpt.live/how-it-works) | Different ZeroGPT domains describe different methodologies; do not assume one universal implementation.  [zerogpt](https://zerogpt.org/methodology) |
+| **Originality.ai** | Uses a trained classifier to assign a probability score; third-party descriptions refer to a modified BERT-style model, but the company’s exact architecture and training data are not fully public.  [airyzing](https://airyzing.com/originality-ai-review/) | It is marketed as detecting subtle paraphrase and spinner-style changes, though independent verification varies.  [airyzing](https://airyzing.com/originality-ai-review/) | A high score is evidence of stylistic similarity to training distributions, not proof of AI origin. |
+| **Copyleaks** | Uses linguistic and statistical patterns, phrase-frequency comparisons against human and AI corpora, and deep-learning models; it surfaces “AI phrases” with their statistical frequency.  [copyleaks](https://copyleaks.com/ai-content-detector) | It can identify similar and, in some cases, paraphrased content; its API supports configurable levels for identical, minor-change, and paraphrase matching.  [docs.copyleaks](https://docs.copyleaks.com/concepts/products/ai-text-detection-api) | Copyleaks itself acknowledges that not all paraphrasing is detectable, partly to reduce false positives.  [help.copyleaks](https://help.copyleaks.com/s/article/CanCopyleaksdetectparaphrasedcontent681ccc8ec4bb8) |
+
+### Core signals
+
+- **Token log-probability / perplexity:** A language model estimates how predictable each next token is. Very smooth, high-probability word sequences can produce low perplexity; human writing often has more local surprise. This is a useful signal, but not a rule: technical, formulaic, or non-native human writing can also be highly predictable. [ar5iv.labs.arxiv](https://ar5iv.labs.arxiv.org/html/2507.10475)
+- **Burstiness:** In GPTZero’s original framing, this concerned variation in writing patterns and perplexity across a document; it is not simply “sentence-length standard deviation.” [support.gptzero](https://support.gptzero.me/articles/9585228410-how-do-i-interpret-burstiness-or-perplexity)
+- **Sentence-level classification:** Turnitin scores individual prose sentences and averages qualifying scores; therefore, one edited sentence does not necessarily neutralize an entire document. [in.turnitin](https://in.turnitin.com/products/features/ai-writing-detection)
+- **Phrase-frequency evidence:** Copyleaks explicitly compares phrase frequencies in submitted writing with corpora of human- and AI-written text, then quantifies recurring patterns. [copyleaks](https://copyleaks.com/ai-content-detector)
+- **Structural regularity:** Detectors can learn correlations among uniform sentence openings, balanced clauses, generic transitions, nominalizations, and highly predictable discourse organization. These are correlations, not universal AI traits. [zerogpt](https://zerogpt.org/methodology)
+- **Paraphrase invariance:** Synonym substitution changes surface words but may preserve sentence role, clause order, information density, and rhetorical cadence. That is why word-for-word “humanizing” often fails. [help.copyleaks](https://help.copyleaks.com/s/article/CanCopyleaksdetectparaphrasedcontent681ccc8ec4bb8)
+
+## 2. AI-overused vocabulary
+
+The lists below are **editing heuristics**, not proof that a word was AI-generated. Human writers use many of these terms legitimately; context, frequency, repetition, and surrounding structure matter more than any single word.
+
+### Category A — Generic buzzwords and transitions
+
+| Group | Terms and phrases |
+|---|---|
+| Grand claims | delve into, delve deeper, navigate the complexities, unlock the potential, harness the power, empower, elevate, transform, revolutionize, game-changer, cutting-edge, state-of-the-art, groundbreaking, transformative, innovative, seamless, holistic, robust, scalable, dynamic, strategic, pivotal, crucial, essential, vital, paramount, indispensable |
+| Abstract framing | landscape, realm, domain, ecosystem, framework, paradigm, tapestry, fabric, journey, narrative, cornerstone, foundation, bedrock, catalyst, conduit, beacon, nexus, symphony, mosaic, panorama, spectrum, landscape of, in the realm of, at the forefront of, on the horizon, in today’s world, in an increasingly digital world |
+| Transition clichés | furthermore, moreover, additionally, consequently, therefore, thus, hence, nonetheless, nevertheless, in conclusion, overall, ultimately, importantly, notably, significantly, indeed, in essence, in other words, that said, with that in mind, it is important to note, it is worth noting, it should be noted |
+| Emphasis clichés | plays a crucial role, plays a vital role, serves as a testament, stands as a testament, underscores the importance, highlights the significance, sheds light on, paves the way, opens the door, bridges the gap, fosters collaboration, drives innovation, fuels growth, enables success, ensures seamless integration |
+| Corporate filler | leverage, utilize, optimize, streamline, facilitate, operationalize, synergize, align, drive value, deliver value, add value, create value, best practices, key stakeholders, actionable insights, robust solution, end-to-end, holistic approach, comprehensive solution, seamless experience, scalable solution, future-proof, next-generation |
+
+### Category B — Academic and encyclopedic collocations
+
+| Pattern family | Common AI-heavy collocations |
+|---|---|
+| Scope-setting | a range of, a wide range of, a variety of, various factors, numerous factors, several key factors, a number of, a multitude of, an array of, a host of, a wealth of |
+| Causality | stems from, arises from, results from, is attributed to, can be attributed to, contributes to, leads to, gives rise to, plays a role in, is influenced by, is driven by |
+| Importance | plays a crucial role, plays a significant role, is essential for, is vital for, is fundamental to, is integral to, is paramount, is of utmost importance, cannot be overstated |
+| Method framing | widely used for, commonly used for, is widely regarded as, is considered to be, is known for, is characterized by, is defined as, refers to, encompasses, comprises, consists of, involves, entails |
+| Comparison | rather than, as opposed to, in contrast to, compared with, unlike traditional, unlike conventional, while X, Y, whereas X, Y, not only X but also Y |
+| Technical prose | allows developers to, enables users to, provides users with, offers a range of, provides a comprehensive, ensures that, ensures seamless, facilitates the, enhances the, improves the, optimizes the, streamlines the, without modifications, without compromising, without sacrificing |
+| Research prose | this study aims to, this paper examines, the findings suggest, the results indicate, further research is needed, it is important to consider, it is essential to understand, in recent years, has gained significant attention, has become increasingly important |
+
+### Category C — Paraphraser and “humanizer” tells
+
+These are especially common when a model is instructed to “make this sound human,” “rewrite for clarity,” or “avoid AI detection.” They are not inherently wrong, but dense clusters of them can create a recognizable rewrite cadence.
+
+| Group | Examples |
+|---|---|
+| Vague intensifiers | notable, notably, significant, significantly, substantial, substantially, considerable, considerably, remarkable, remarkably, impressive, compelling, powerful, effective, effectively, efficient, efficiently |
+| Praise filler | shines, stands out, truly stands out, truly remarkable, truly exceptional, exceptional, outstanding, invaluable, indispensable, game-changing, transformative, powerful tool, valuable resource, essential tool |
+| Craft-language | crafting, crafted, crafting a, crafting compelling, weaving, weaving together, tailored, tailored to, curated, curated selection, thoughtfully designed, carefully crafted, meticulously, seamlessly |
+| Listy connectives | First, First off, Next up, Next, Then, Another key, Another important, On top of that, There’s also, What’s more, Plus, In addition, To sum up, In short, All in all, At the end of the day |
+| Conversational AI tics | Let’s dive in, Let’s explore, Let’s take a closer look, Now let’s consider, It’s important to remember, Keep in mind, The bottom line, Here’s the thing, Simply put, In simple terms, Whether you’re a beginner or an expert |
+| False specificity | various, numerous, several, many, a wide range, diverse, comprehensive, extensive, robust, advanced, modern, innovative, cutting-edge, state-of-the-art |
+
+### Category D — Abstract nominalizations and replacements
+
+| AI-heavy abstraction | More direct human alternative |
+|---|---|
+| utilization | use |
+| utilization of resources | using resources |
+| implementation | rollout, build, installation, adoption |
+| implementation of the policy | putting the policy into practice |
+| enhancement | improvement, upgrade, change |
+| enhancement of performance | better performance |
+| modification | change, adjustment, edit |
+| modification of the design | design change |
+| facilitation | help, support, coordination |
+| facilitation of communication | helping people communicate |
+| optimization | improvement, tuning, streamlining |
+| optimization of workflow | making the workflow faster or simpler |
+| capability | ability, feature, function |
+| enhanced capability | better ability, new feature |
+| functionality | feature, function |
+| core functionality | main feature |
+| utilization rate | usage rate |
+| operationalization | putting into operation |
+| conceptualization | idea, plan, design |
+| prioritization | ranking, choice, focus |
+| contextualization | context, explanation |
+| harmonization | alignment, coordination |
+| commoditization | making something commonplace |
+| incentivization | incentives, rewards |
+| digitalization | digitizing, moving online |
+| personalization | customization, tailoring |
+| democratization | wider access |
+| monetization | making money from |
+| visualization | chart, graph, visual |
+| documentation | records, instructions, files |
+| communication | messages, discussion, contact |
+| collaboration | teamwork, joint work |
+| engagement | involvement, participation |
+| awareness | knowledge, understanding |
+| sustainability | durability, environmental impact, long-term viability |
+
+## 3. Structural patterns detectors can learn
+
+These patterns are useful for **editing**, not as a guaranteed detector bypass. A human writer may use any of them; detectors weigh patterns in combination and against corpus-level statistics.
+
+```js
+// JavaScript-style pattern sketches.
+// Use word boundaries and case-insensitive matching where appropriate.
+
+const patterns = {
+  participialTail: /,\s+(?:enabling|allowing|ensuring|highlighting|demonstrating|creating|providing|making|helping|supporting|fostering|facilitating)\b/i,
+
+  abstractAnaphora: /\bThis\s+(?:approach|method|strategy|capability|feature|framework|model|system|process|shift|development|understanding|insight)\s+(?:allows|enables|ensures|helps|makes|provides|offers|creates|supports|highlights|underscores|demonstrates|reflects|stems from|is essential|is crucial)\b/i,
+
+  copulaAvoidance: /\b(?:serves as|stands as|acts as|functions as|represents|constitutes|embodies|boasts|features|showcases|underscores|epitomizes)\b/i,
+
+  negativeParallelism: /\b(?:not only|not just)\b[^.!?]{10,200}?\b(?:but also|it's also|but rather|but instead)\b/i,
+
+  ruleOfThree: /\b[\w-]+,\s+[\w-]+,\s+and\s+[\w-]+\b/gi,
+
+  fakeEnumeration: /\b(?:First,|First off,|Next,|Next up,|Then,|Finally,|Another key|Another important|There's also|On top of that|What's more)\b/i,
+
+  definitionOpener: /\b[A-Z][\w\s-]{2,60}\s+is\s+(?:a|an)\s+[\w-]+\s+(?:developed|designed|created|used|known|recognized|defined|introduced)\b/i,
+
+  summaryCloser: /\b(?:In conclusion|Overall|Ultimately|In summary|To sum up|All in all|The bottom line|In essence|Taken together)\b/i,
+
+  emDashSignature: /\s—\s|\s–\s/,
+
+  colonBulletPattern: /^[A-Z][^.!?]{0,80}:\s*$/m,
+
+  quoteHabit: /["“][^"”]{15,180}["”]/
+};
+```
+
+### Examples and safer revisions
+
+| AI-typical structure | Example | More natural revision |
+|---|---|---|
+| Participial tail | “The system automates reporting, enabling teams to save time.” | “The system automates reporting. Teams spend less time preparing reports.” |
+| Abstract anaphora | “This approach allows organizations to improve efficiency.” | “This approach helps organizations work more efficiently.” |
+| Copula avoidance | “The dashboard serves as a centralized hub for metrics.” | “The dashboard brings key metrics together in one place.” |
+| Negative parallelism | “It is not just a tool; it is a strategic asset.” | “It is a tool that can support broader planning.” |
+| Rule of three | “It improves speed, accuracy, and scalability.” | “It makes reporting faster and reduces manual errors.” |
+| Fake enumeration | “First, it’s simple. There’s also security.” | “The interface is simple, and access controls protect user data.” |
+| Definition opener | “Cloud computing is a transformative technology developed to…” | “Cloud computing lets organizations rent computing capacity instead of buying and maintaining servers.” |
+| Summary closer | “Ultimately, embracing innovation is essential for success.” | “For this team, the practical next step is to test the workflow on two live projects.” |
+
+## 4. Why paraphrased AI text remains detectable
+
+Paraphrasing often changes vocabulary while preserving the underlying **information structure**: clause order, sentence rhythm, abstraction level, transition logic, and the distribution of general versus specific claims. Turnitin describes its model as detecting AI-generated prose even after spinner-style paraphrasing, while Copyleaks states that it can sometimes detect paraphrasing when restructuring and wording remain similar. [help.copyleaks](https://help.copyleaks.com/s/article/CanCopyleaksdetectparaphrasedcontent681ccc8ec4bb8)
+
+### What synonym swapping preserves
+
+| Surface change | Underlying fingerprint often retained |
+|---|---|
+| “crucial” → “essential” | Same generic importance claim |
+| “utilize” → “leverage” | Same corporate abstraction |
+| “allows users to” → “enables users to” | Same agentless capability framing |
+| “plays a vital role” → “serves an important function” | Same formulaic emphasis |
+| “In conclusion” → “Ultimately” | Same summary-close template |
+| Passive → passive with new verbs | Same lack of concrete human agency |
+
+### Revisions that change substance, not just words
+
+These transformations are legitimate editing techniques when they make the writer’s actual reasoning, evidence, and voice clearer. They do not guarantee any detector score.
+
+| Transformation | Before | After |
+|---|---|---|
+| Add a real decision or observation | “The results indicate that the intervention was effective.” | “The intervention reduced average wait time from 42 to 31 minutes, but two clinics saw almost no change.” |
+| Replace abstraction with agency | “Implementation of the framework was facilitated.” | “The operations team rolled out the framework over six weeks.” |
+| Break balanced clauses | “The platform is scalable, secure, and user-friendly.” | “The platform handled 12,000 concurrent sessions in testing. Security review found no critical issues. New users needed about 20 minutes to complete onboarding.” |
+| Merge or split sentences by meaning | “The study examined adoption. The study measured satisfaction. The study found a correlation.” | “The study measured adoption and satisfaction, then found that clinics with more training reported higher satisfaction.” |
+| Replace template transitions | “Furthermore, the system improves efficiency.” | “In practice, the biggest gain came from removing duplicate data entry.” |
+| Use a specific example | “Users benefit from enhanced functionality.” | “Nurses can now pull a patient’s latest lab result without leaving the chart.” |
+
+## 5. Rhythm, perplexity, and readability
+
+I can’t provide calibrated thresholds intended to evade a detector. For **readable human prose**, however, these are sound editorial targets:
+
+| Measure | Practical editorial target |
+|---|---|
+| Sentence length | Mix short sentences—roughly 4–10 words—with medium and long ones; avoid a long run of similarly sized sentences. |
+| Mean sentence length | Usually about 12–22 words for general prose; academic writing may run longer, but should still vary. |
+| Variation | Include occasional fragments only where stylistically appropriate; avoid mechanically alternating short and long sentences. |
+| Paragraph length | Vary paragraphs: one or two sentences for emphasis, three to six for development; avoid uniform 4-sentence blocks. |
+| Sentence starters | Do not begin consecutive sentences with the same word, transition, or grammatical frame. |
+| Lexical surprise | Prefer precise nouns, concrete verbs, numbers, named examples, and domain-specific wording over generic intensifiers. |
+| Perplexity | Do not insert random rare words. Genuine specificity—dates, mechanisms, constraints, exceptions, sources—naturally raises informational density. |
+
+GPTZero describes perplexity as a measure of how likely a model would produce the same word sequence, and burstiness as variation in writing patterns or perplexity across a document; it no longer uses those metrics as its sole basis. [support.gptzero](https://support.gptzero.me/articles/9585228410-how-do-i-interpret-burstiness-or-perplexity)
+
+## 6. Tone-specific revision profiles
+
+| Mode | Keep | Avoid | Revision principle |
+|---|---|---|---|
+| **Academic / Turnitin-aware** | Precise terminology, cited claims, defined scope, active constructions where appropriate, measured hedging | Contractions, slogan-like transitions, unsupported superlatives, generic “crucial role” claims | State the claim, identify evidence, state the limitation, and explain what the evidence does not show. |
+| **Formal / business** | Concrete outcomes, owners, dates, decisions, risks, metrics | “Synergy,” “leverage,” “robust,” “seamless,” vague “stakeholders” | Replace strategy language with who does what, by when, using which measure. |
+| **Natural / blog** | Direct address, examples, varied sentence rhythm, specific observations | “Let’s dive in,” “game-changer,” “in today’s fast-paced world,” stacked triads | Lead with the reader’s problem, then give one useful, verifiable point at a time. |
+| **Casual / conversational** | Plain words, contractions where natural, personal perspective, uneven rhythm | Forced slang, excessive em dashes, performative enthusiasm, fake intimacy | Write as you would explain the point to one informed person; do not manufacture personality. |
+
+## 7. Meaning-preserving post-editing rules
+
+A post-processor can safely improve clarity, consistency, and factual precision. It should **flag** rather than silently rewrite anything that could alter meaning.
+
+```js
+const safeEdits = [
+  {
+    id: "nominalization_to_verb",
+    pattern: /\butilization of\b/gi,
+    replacement: "use of",
+    note: "Meaning-preserving in most contexts; review legal or technical usage."
+  },
+  {
+    id: "facilitation_to_help",
+    pattern: /\bfacilitation of\b/gi,
+    replacement: "support for",
+    note: "Review context; do not change a defined term."
+  },
+  {
+    id: "enhancement_to_improvement",
+    pattern: /\benhancement of\b/gi,
+    replacement: "improvement in",
+    note: "Check whether the original means improvement, upgrade, or addition."
+  },
+  {
+    id: "allows_to_lets",
+    pattern: /\ballows users to\b/gi,
+    replacement: "lets users",
+    note: "Use only in non-formal registers."
+  },
+  {
+    id: "in_order_to_to_to",
+    pattern: /\bin order to\b/gi,
+    replacement: "to",
+    note: "Safe when the infinitive follows immediately."
+  },
+  {
+    id: "due_to_the_fact_that",
+    pattern: /\bdue to the fact that\b/gi,
+    replacement: "because",
+    note: "Preserve causal meaning."
+  },
+  {
+    id: "it_is_important_to_note",
+    pattern: /\b(?:it is important to note that|it should be noted that|it is worth noting that)\b/gi,
+    replacement: "",
+    note: "Delete only when the following clause stands alone grammatically."
+  },
+  {
+    id: "em_dash_cleanup",
+    pattern: /\s*[—–]\s*/g,
+    replacement: ", ",
+    note: "Review each case; an em dash may encode an intentional interruption."
+  },
+  {
+    id: "double_space_cleanup",
+    pattern: /[ \t]{2,}/g,
+    replacement: " ",
+    note: "Do not apply inside code blocks or preformatted text."
+  },
+  {
+    id: "space_before_punctuation",
+    pattern: /\s+([,.;:!?])/g,
+    replacement: "$1",
+    note: "Do not apply to French typography or code."
+  }
+];
+```
+
+Rules that should require human review rather than automatic replacement:
+
+- Any change to a quotation, citation, legal term, product name, dosage, equation, code identifier, or proper noun.
+- Contraction insertion in academic, legal, medical, or formal business prose.
+- Replacement of “significant” in statistics, where it may mean statistical significance.
+- Removal of “notably,” “specifically,” or “however” when they carry a logical distinction.
+- Any transformation that changes a claim’s strength, scope, causality, or uncertainty.
+
+## 8. Before-and-after revision examples
+
+I can’t provide fabricated “90% AI → 0% AI” score examples, because detector scores are not reproducible guarantees and can vary by version, language, length, and input format. The examples below instead show the editorial difference between generic AI prose, shallow paraphrase, and substantive human revision.
+
+### Technology
+
+**Raw AI-style draft**
+
+> Cloud computing is a transformative technology that has revolutionized the way organizations manage their digital infrastructure. By leveraging scalable resources, businesses can optimize operations, enhance productivity, and reduce costs. Furthermore, cloud-based solutions provide robust security and seamless integration, enabling teams to collaborate effectively across diverse environments.
+
+**Shallow paraphrase**
+
+> Cloud technology has changed how companies handle digital systems. By using scalable resources, firms can improve operations, boost output, and lower expenses. Moreover, cloud tools offer strong protection and smooth integration, allowing teams to work efficiently in different settings.
+
+**Substantive revision**
+
+> Our team moved the reporting service to a managed cloud environment in March. The move removed the need to maintain two on-premises servers, but it also required us to redesign the nightly backup job. After the change, report generation took 14 minutes instead of 38, while the monthly infrastructure bill rose by about 18 percent.
+
+### Business
+
+**Raw AI-style draft**
+
+> Effective leadership plays a crucial role in driving organizational success. By fostering collaboration and empowering employees, leaders can unlock innovation and create a culture of excellence. Ultimately, a strategic approach to communication enables teams to achieve their goals.
+
+**Shallow paraphrase**
+
+> Strong leadership is essential for company success. When leaders encourage teamwork and give staff more control, they can unlock new ideas and build a strong culture. In the end, clear communication helps teams reach their goals.
+
+**Substantive revision**
+
+> When the product team missed two release dates last quarter, the issue was not a lack of talent. Engineering and design had different definitions of “ready,” so work stalled at handoff. The manager introduced a 15-minute Thursday review, and the next release shipped on schedule.
+
+### Academic research
+
+**Raw AI-style draft**
+
+> This study examines the multifaceted relationship between social media usage and adolescent mental health. The findings underscore the importance of digital literacy education. Furthermore, further research is needed to explore the complex dynamics underlying this phenomenon.
+
+**Shallow paraphrase**
+
+> This research looks at how social media use relates to teenage mental health. The results show why digital literacy teaching matters. More studies are needed to understand these complicated connections.
+
+**Substantive revision**
+
+> Among the 412 students surveyed, daily use of short-video platforms was associated with lower self-reported sleep quality. The association was stronger among students who used the platforms after 11 p.m. The survey cannot show cause, so the next stage should test whether later use precedes poorer sleep.
+
+### Healthcare
+
+**Raw AI-style draft**
+
+> Telemedicine has emerged as a pivotal tool in modern healthcare delivery. By leveraging digital platforms, providers can enhance access to care, improve patient outcomes, and streamline workflows. Moreover, telemedicine plays a vital role in addressing healthcare disparities.
+
+**Shallow paraphrase**
+
+> Telemedicine has become an important part of modern care. Using digital tools, clinicians can improve access, outcomes, and workflows. It also helps address differences in care.
+
+**Substantive revision**
+
+> For rural patients in the pilot program, video visits reduced travel time by an average of 96 minutes per appointment. The benefit was smaller for patients without reliable broadband: 11 of 38 had to switch to a telephone visit or travel to a clinic.
+
+### History
+
+**Raw AI-style draft**
+
+> The Industrial Revolution was a transformative period that fundamentally reshaped society. Technological innovations, such as the steam engine, revolutionized production and paved the way for modern economic growth. Furthermore, urbanization created both opportunities and challenges for workers.
+
+**Shallow paraphrase**
+
+> The Industrial Revolution changed society in major ways. Inventions like the steam engine changed production and helped create modern economic growth. Cities also grew, bringing both chances and problems for workers.
+
+**Substantive revision**
+
+> Between 1780 and 1850, steam power and factory organization shifted textile production from households and small workshops into larger mills. That shift raised output, but it also concentrated workers in towns such as Manchester, where housing, sanitation, and working hours became central political issues.
+
+### Study guide
+
+**Raw AI-style draft**
+
+> Photosynthesis is a vital biological process that enables plants to convert light energy into chemical energy. This process plays a crucial role in sustaining life on Earth. Furthermore, understanding photosynthesis is essential for students studying biology.
+
+**Shallow paraphrase**
+
+> Photosynthesis is an important process that lets plants turn light into chemical energy. It helps support life on Earth. Students studying biology need to understand it.
+
+**Substantive revision**
+
+> Photosynthesis converts light energy into chemical energy stored in glucose. Plants take in carbon dioxide through stomata and water through roots; chlorophyll absorbs light, and oxygen is released as a by-product. For the exam, remember the inputs, outputs, location in the chloroplast, and the difference between the light-dependent reactions and the Calvin cycle.
+
+## Practical use
+
+Use this material to **edit for substance**: replace vague claims with verifiable detail, restore concrete agents and actions, vary sentence and paragraph structure naturally, remove filler, and preserve every fact, source, number, and technical term. Do not treat detector output as authorship evidence; Copyleaks, for example, explicitly cautions that paraphrase detection is incomplete to avoid false positives. [help.copyleaks](https://help.copyleaks.com/s/article/CanCopyleaksdetectparaphrasedcontent681ccc8ec4bb8)
+
+For a legitimate writing-assistant product, build the engine around **clarity diagnostics**—nominalization density, repeated openers, unsupported superlatives, vague quantifiers, missing sources, and factual-consistency checks—rather than a detector-evasion score. That produces better writing without making false claims about human authorship.
