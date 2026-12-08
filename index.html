@@ -845,20 +845,36 @@
             >
               <option value="openai">OpenAI</option>
               <option value="anthropic">Anthropic Claude</option>
-              <option value="gemini">Google Gemini</option>
-              <option value="openrouter">OpenRouter</option>
-              <option value="groq">Groq</option>
+              <option value="gemini">Google Gemini (Free Tier)</option>
+              <option value="openrouter">OpenRouter (Free Models)</option>
+              <option value="groq">Groq (Free &amp; Fast)</option>
               <option value="custom">Custom (OpenAI-compatible)</option>
             </select>
           </div>
 
           <div>
-            <label for="settingModel" class="mb-1.5 block text-xs font-medium text-zinc-300">Model</label>
+            <div class="mb-1.5 flex items-center justify-between gap-2">
+              <label for="settingModelPreset" class="block text-xs font-medium text-zinc-300">Model (Free &amp; Fast)</label>
+              <button
+                id="refreshModelsBtn"
+                type="button"
+                class="text-[11px] font-medium text-zinc-400 hover:text-white focus:outline-none"
+                title="Fetch live models from provider"
+              >
+                ↻ Live list
+              </button>
+            </div>
+            <select
+              id="settingModelPreset"
+              aria-label="Choose a preset model"
+              class="w-full rounded-xl border border-white/12 bg-[#18181b] px-3 py-2.5 text-base text-white outline-none transition focus:border-white/35 sm:text-sm"
+            ></select>
             <input
               id="settingModel"
               type="text"
-              placeholder="gpt-4o-mini"
-              class="w-full rounded-xl border border-white/12 bg-[#18181b] px-3.5 py-2.5 text-base text-white placeholder-zinc-400 outline-none transition focus:border-white/35 sm:text-sm"
+              aria-label="Custom model ID"
+              placeholder="Model ID (e.g. openrouter/free)"
+              class="mt-2 w-full rounded-xl border border-white/12 bg-[#18181b] px-3.5 py-2 text-base text-white placeholder-zinc-400 outline-none transition focus:border-white/35 sm:text-xs"
             />
           </div>
         </div>
@@ -997,31 +1013,65 @@
           label: 'OpenAI',
           defaultModel: 'gpt-4o-mini',
           baseUrl: 'https://api.openai.com/v1',
+          models: [
+            { id: 'gpt-4o-mini', label: 'gpt-4o-mini (Fast · Low-cost)' },
+            { id: 'gpt-4.1-mini', label: 'gpt-4.1-mini (Fast · Sharp)' },
+            { id: 'gpt-4.1-nano', label: 'gpt-4.1-nano (Fastest · Ultra-cheap)' },
+            { id: 'gpt-4o', label: 'gpt-4o (High Quality)' },
+          ],
         },
         anthropic: {
           label: 'Anthropic Claude',
           defaultModel: 'claude-sonnet-4-5',
           baseUrl: 'https://api.anthropic.com/v1',
+          models: [
+            { id: 'claude-sonnet-4-5', label: 'claude-sonnet-4-5 (Best Quality)' },
+            { id: 'claude-haiku-4-5', label: 'claude-haiku-4-5 (Fastest · Low-cost)' },
+            { id: 'claude-opus-4-1', label: 'claude-opus-4-1 (Deepest)' },
+          ],
         },
         gemini: {
           label: 'Google Gemini',
-          defaultModel: 'gemini-2.0-flash',
+          defaultModel: 'gemini-2.5-flash',
           baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
+          models: [
+            { id: 'gemini-2.5-flash', label: 'gemini-2.5-flash (Free Tier · Fast)' },
+            { id: 'gemini-2.0-flash', label: 'gemini-2.0-flash (Free Tier · Fast)' },
+            { id: 'gemini-2.5-flash-lite', label: 'gemini-2.5-flash-lite (Free Tier · Fastest)' },
+            { id: 'gemini-2.5-pro', label: 'gemini-2.5-pro (Free Tier · Deep)' },
+          ],
         },
         openrouter: {
           label: 'OpenRouter',
-          defaultModel: 'openai/gpt-4o-mini',
+          defaultModel: 'openrouter/free',
           baseUrl: 'https://openrouter.ai/api/v1',
+          models: [
+            { id: 'openrouter/free', label: 'openrouter/free (Free Auto-Router · Works $0)' },
+            { id: 'google/gemma-3-27b-it:free', label: 'gemma-3-27b-it:free (Free · Fast)' },
+            { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'llama-3.3-70b-instruct:free (Free)' },
+            { id: 'qwen/qwen3-32b:free', label: 'qwen3-32b:free (Free)' },
+            { id: 'openai/gpt-4o-mini', label: 'openai/gpt-4o-mini (Paid · Fast)' },
+            { id: 'anthropic/claude-sonnet-4-5', label: 'anthropic/claude-sonnet-4-5 (Paid · Best)' },
+          ],
         },
         groq: {
           label: 'Groq',
           defaultModel: 'llama-3.3-70b-versatile',
           baseUrl: 'https://api.groq.com/openai/v1',
+          models: [
+            { id: 'llama-3.3-70b-versatile', label: 'llama-3.3-70b-versatile (Free Tier · Fast)' },
+            { id: 'llama-3.1-8b-instant', label: 'llama-3.1-8b-instant (Free Tier · Fastest)' },
+            { id: 'openai/gpt-oss-120b', label: 'openai/gpt-oss-120b (Free Tier)' },
+            { id: 'qwen/qwen3-32b', label: 'qwen/qwen3-32b (Free Tier)' },
+          ],
         },
         custom: {
           label: 'Custom (OpenAI-compatible)',
           defaultModel: 'gpt-4o-mini',
           baseUrl: 'https://api.openai.com/v1',
+          models: [
+            { id: 'gpt-4o-mini', label: 'gpt-4o-mini (Default)' },
+          ],
         },
       };
 
@@ -1064,6 +1114,9 @@
                 };
               }
             });
+            if (!merged.providerConfigs.openrouter.apiKey && merged.providerConfigs.openrouter.model === 'openai/gpt-4o-mini') {
+              merged.providerConfigs.openrouter.model = 'openrouter/free';
+            }
           }
           if (!PROVIDERS[merged.provider]) merged.provider = 'openai';
           return merged;
@@ -1148,6 +1201,8 @@
         settingsForm: document.getElementById('settingsForm'),
         settingName: document.getElementById('settingName'),
         settingProvider: document.getElementById('settingProvider'),
+        settingModelPreset: document.getElementById('settingModelPreset'),
+        refreshModelsBtn: document.getElementById('refreshModelsBtn'),
         settingModel: document.getElementById('settingModel'),
         customBaseWrap: document.getElementById('customBaseWrap'),
         settingCustomBase: document.getElementById('settingCustomBase'),
@@ -1667,6 +1722,7 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
 
       function cleanModelOutput(text) {
         return (text || '')
+          .replace(/<think>[\s\S]*?<\/think>/gi, '')
           .replace(/<\/?source_text>/gi, '')
           .replace(/^(here(?:'s| is)\s+(?:the\s+)?(?:rewritten|humanized|revised|edited)\s+text[:\s-]*\n+)/i, '')
           .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -1933,17 +1989,23 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data.error) {
-          const msg =
+          let msg =
             data.error?.message ||
             (Array.isArray(data) && data[0]?.error?.message) ||
             data.message ||
             `${PROVIDERS[provider]?.label || 'Provider'} error (${res.status})`;
+          if (res.status === 402 || /insufficient credits/i.test(msg)) {
+            msg = `${msg} — Tip: In Settings, select "openrouter/free" for $0 free models.`;
+          }
           throw new Error(msg);
         }
 
-        const content = data.choices?.[0]?.message?.content;
+        const rawMsg = data.choices?.[0]?.message?.content;
+        const content = Array.isArray(rawMsg)
+          ? rawMsg.map((part) => (typeof part === 'string' ? part : part?.text || '')).join('')
+          : rawMsg;
         if (!content || !content.trim()) {
-          throw new Error('The model returned an empty response.');
+          throw new Error('The model returned an empty response. Try another model preset in Settings.');
         }
         return content.trim();
       }
@@ -2209,9 +2271,15 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
               els.chunkProgressLabel.classList.remove('hidden');
             }
             const chunkWords = countWords(chunk);
-            const maxTokens = Math.max(512, Math.min(8192, Math.ceil(chunkWords * 1.6)));
+            const maxTokens = Math.max(1200, Math.min(8192, Math.ceil(chunkWords * 2.2)));
             const activeModel = cfg.model || PROVIDERS[provider].defaultModel;
             const activeBase = cfg.baseUrl || PROVIDERS[provider].baseUrl;
+            const isFreeRateLimited =
+              activeModel.includes(':free') ||
+              activeModel === 'openrouter/free' ||
+              provider === 'groq' ||
+              provider === 'gemini';
+            const maxRefinePass = chunks.length > 2 || isFreeRateLimited ? 2 : 3;
 
             let rewritten = cleanModelOutput(
               await callProviderAPI({
@@ -2233,28 +2301,30 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
               );
             }
 
-            // Iterative check-and-fix loop (up to 2 refinement passes) so even 1% AI signal or structural tell gets fixed
-            for (let pass = 2; pass <= 3; pass += 1) {
+            // Iterative check-and-fix loop (preserves Pass 1 gracefully if Pass 2/3 hits a free-tier rate limit)
+            for (let pass = 2; pass <= maxRefinePass; pass += 1) {
               const check = analyzeHumanScore(rewritten, state.tone);
               const overlap = computeWordOverlap(chunk, rewritten);
               const bigramOverlap = computeBigramOverlap(chunk, rewritten);
               const needsFix =
-                check.score < 98 ||
+                check.score < 94 ||
                 check.matchedPhrases.length > 0 ||
                 check.structuralIssues.length > 0 ||
                 check.expansionCount > 0 ||
                 check.repeatedStarters > 0 ||
-                check.burstiness < 90 ||
-                overlap > 0.76 ||
-                bigramOverlap > 0.24;
+                check.burstiness < 84 ||
+                overlap > 0.78 ||
+                bigramOverlap > 0.25;
 
               if (!needsFix) break;
+
+              if (isFreeRateLimited) await sleep(450);
 
               const aiLeft = Math.max(1, 100 - check.score);
               els.chunkProgressLabel.textContent =
                 chunks.length > 1
-                  ? `Part ${i + 1} of ${chunks.length} (${pct}%) · Fixing ${aiLeft}% AI (Pass ${pass})…`
-                  : `Checking & fixing ${aiLeft}% remaining AI (Pass ${pass})…`;
+                  ? `Part ${i + 1} of ${chunks.length} (${pct}%) · Polishing ${aiLeft}% AI (Pass ${pass})…`
+                  : `Polishing ${aiLeft}% remaining AI (Pass ${pass})…`;
               els.chunkProgressLabel.classList.remove('hidden');
 
               const critiqueNotes = [];
@@ -2273,38 +2343,44 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
               if (check.repeatedStarters > 0) {
                 critiqueNotes.push('Two consecutive sentences start with the same word — rewrite the second opening.');
               }
-              if (check.burstiness < 90) {
-                critiqueNotes.push('Vary sentence length dramatically: merge choppy facts into flowing 24–32 word sentences paired with genuine 4–7 word anchor statements (not fake labels or alternating sawtooth).');
+              if (check.burstiness < 84) {
+                critiqueNotes.push('Write with clear Grammarly-style flow: combine choppy points into crisp 22–30 word sentences paired with genuine 4–7 word anchor statements (not fake labels).');
               }
-              if (overlap > 0.76 || bigramOverlap > 0.24) {
-                critiqueNotes.push('The phrasing mirrors the source clause order too closely — invert clauses, merge points across paragraphs, restore concrete active agents, and rewrite fresh.');
+              if (overlap > 0.78 || bigramOverlap > 0.25) {
+                critiqueNotes.push('Invert clauses, restore concrete active agents, and phrase the ideas fresh from meaning.');
               }
 
-              const polishPrompt = `${wrapSourceTextForUser(rewritten)}\n\nInternal AI-check detected ${aiLeft}% AI signal. Fix every item below until 0% AI remains:\n- ${critiqueNotes.join('\n- ')}`;
+              const polishPrompt = `${wrapSourceTextForUser(rewritten)}\n\nInternal AI-check detected ${aiLeft}% AI signal. Fix every item below cleanly and naturally:\n- ${critiqueNotes.join('\n- ')}`;
 
-              const refined = cleanModelOutput(
-                await callProviderAPI({
-                  provider,
-                  apiKey: cfg.apiKey,
-                  model: activeModel,
-                  baseUrl: activeBase,
-                  systemPrompt,
-                  userText: polishPrompt,
-                  temperature: Math.min(1.2, Math.max(Number(state.temperature) || 1.0, 1.12)),
-                  maxTokens,
-                  signal: activeAbortController.signal,
-                })
-              );
+              try {
+                const refined = cleanModelOutput(
+                  await callProviderAPI({
+                    provider,
+                    apiKey: cfg.apiKey,
+                    model: activeModel,
+                    baseUrl: activeBase,
+                    systemPrompt,
+                    userText: polishPrompt,
+                    temperature: Math.min(1.2, Math.max(Number(state.temperature) || 1.0, 1.08)),
+                    maxTokens,
+                    signal: activeAbortController.signal,
+                  })
+                );
 
-              if (!isModelRefusal(refined, chunkWords) && countWords(refined) >= chunkWords * 0.45) {
-                const refinedCheck = analyzeHumanScore(refined, state.tone);
-                if (
-                  refinedCheck.score >= check.score ||
-                  refinedCheck.matchedPhrases.length < check.matchedPhrases.length ||
-                  refinedCheck.structuralIssues.length < check.structuralIssues.length
-                ) {
-                  rewritten = refined;
+                if (!isModelRefusal(refined, chunkWords) && countWords(refined) >= chunkWords * 0.45) {
+                  const refinedCheck = analyzeHumanScore(refined, state.tone);
+                  if (
+                    refinedCheck.score >= check.score ||
+                    refinedCheck.matchedPhrases.length < check.matchedPhrases.length ||
+                    refinedCheck.structuralIssues.length < check.structuralIssues.length
+                  ) {
+                    rewritten = refined;
+                  }
                 }
+              } catch (refineErr) {
+                if (refineErr?.name === 'AbortError') throw refineErr;
+                // Keep already-working Pass 1 output if Pass 2 hits a transient free-tier rate limit
+                break;
               }
             }
 
@@ -2607,6 +2683,104 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
       // Keep an ephemeral copy of per-provider inputs while editing in modal
       let draftConfigs = null;
       let activeDraftProvider = state.provider;
+      const liveFetchedModels = {};
+
+      function renderModelPresetOptions(providerKey, selectedModelId) {
+        const select = els.settingModelPreset;
+        select.innerHTML = '';
+        const list = liveFetchedModels[providerKey] || PROVIDERS[providerKey]?.models || [];
+        let matched = false;
+        list.forEach((m) => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.label;
+          if (m.id === selectedModelId) matched = true;
+          select.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = '__custom__';
+        customOpt.textContent = 'Custom model ID…';
+        select.appendChild(customOpt);
+        select.value = matched ? selectedModelId : '__custom__';
+      }
+
+      async function handleRefreshModels() {
+        syncDraftFromFields();
+        const provider = els.settingProvider.value;
+        const cfg = draftConfigs[provider];
+        const statusEl = els.testConnectionStatus;
+
+        if (provider === 'anthropic' || provider === 'custom') {
+          statusEl.classList.remove('hidden', 'text-red-300', 'border-red-500/30');
+          statusEl.classList.add('text-zinc-300', 'border-white/10');
+          statusEl.textContent = `Showing curated presets for ${PROVIDERS[provider].label}. Type any custom ID below if needed.`;
+          return;
+        }
+
+        els.refreshModelsBtn.disabled = true;
+        els.refreshModelsBtn.textContent = 'Loading…';
+
+        try {
+          let fetched = [];
+          if (provider === 'openrouter') {
+            const res = await fetch('https://openrouter.ai/api/v1/models');
+            const data = await res.json();
+            const items = Array.isArray(data?.data) ? data.data : [];
+            const freeItems = items
+              .filter((m) => m.id?.endsWith(':free') || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
+              .slice(0, 25)
+              .map((m) => ({ id: m.id, label: `${m.id} (Free)` }));
+            fetched = [
+              { id: 'openrouter/free', label: 'openrouter/free (Free Auto-Router · Works $0)' },
+              ...freeItems.filter((m) => m.id !== 'openrouter/free'),
+              { id: 'openai/gpt-4o-mini', label: 'openai/gpt-4o-mini (Paid · Fast)' },
+              { id: 'anthropic/claude-sonnet-4-5', label: 'anthropic/claude-sonnet-4-5 (Paid · Best)' },
+            ];
+          } else if (provider === 'gemini') {
+            const key = (cfg?.apiKey || '').trim();
+            if (!key) throw new Error('Enter your Gemini API key first to fetch live Gemini models.');
+            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data?.error?.message || `Error ${res.status}`);
+            fetched = (data.models || [])
+              .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+              .map((m) => m.name.replace(/^models\//, ''))
+              .filter((id) => /gemini/i.test(id))
+              .slice(0, 18)
+              .map((id) => ({ id, label: `${id} (Free Tier)` }));
+          } else {
+            const key = (cfg?.apiKey || '').trim();
+            if (!key) throw new Error(`Enter your ${PROVIDERS[provider].label} API key first to fetch live models.`);
+            const base = PROVIDERS[provider].baseUrl.replace(/\/+$/, '');
+            const res = await fetch(`${base}/models`, {
+              headers: { Authorization: `Bearer ${key}` },
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data?.error?.message || `Error ${res.status}`);
+            fetched = (data.data || [])
+              .map((m) => m.id)
+              .filter(Boolean)
+              .sort()
+              .slice(0, 25)
+              .map((id) => ({ id, label: provider === 'groq' ? `${id} (Free Tier · Fast)` : id }));
+          }
+
+          if (fetched.length > 0) {
+            liveFetchedModels[provider] = fetched;
+            renderModelPresetOptions(provider, els.settingModel.value.trim());
+            statusEl.classList.remove('hidden', 'text-red-300', 'border-red-500/30');
+            statusEl.classList.add('text-emerald-300', 'border-emerald-500/30');
+            statusEl.textContent = `Loaded ${fetched.length} live models for ${PROVIDERS[provider].label}.`;
+          }
+        } catch (err) {
+          statusEl.classList.remove('hidden', 'text-emerald-300', 'border-emerald-500/30');
+          statusEl.classList.add('text-red-300', 'border-red-500/30');
+          statusEl.textContent = err?.message || 'Could not fetch live models.';
+        } finally {
+          els.refreshModelsBtn.disabled = false;
+          els.refreshModelsBtn.textContent = '↻ Live list';
+        }
+      }
 
       function syncDraftFromFields() {
         if (!draftConfigs) return;
@@ -2624,11 +2798,14 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
           model: PROVIDERS[providerKey].defaultModel,
           baseUrl: PROVIDERS[providerKey].baseUrl,
         };
+        const currentModel = cfg.model || PROVIDERS[providerKey].defaultModel;
         els.settingApiKey.value = cfg.apiKey || '';
-        els.settingModel.value = cfg.model || PROVIDERS[providerKey].defaultModel;
+        els.settingModel.value = currentModel;
         els.settingModel.placeholder = PROVIDERS[providerKey].defaultModel;
+        renderModelPresetOptions(providerKey, currentModel);
         els.settingCustomBase.value = cfg.baseUrl || PROVIDERS[providerKey].baseUrl;
         els.customBaseWrap.classList.toggle('hidden', providerKey !== 'custom');
+        els.refreshModelsBtn.classList.toggle('hidden', providerKey === 'anthropic' || providerKey === 'custom');
         els.testConnectionStatus.classList.add('hidden');
       }
 
@@ -2843,6 +3020,24 @@ Light = preserve structure while fixing rhythm, banned phrases, and register).`;
         syncDraftFromFields();
         populateProviderFields(e.target.value);
       });
+
+      els.settingModelPreset.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (val === '__custom__') {
+          els.settingModel.focus();
+          els.settingModel.select();
+        } else {
+          els.settingModel.value = val;
+        }
+      });
+
+      els.settingModel.addEventListener('input', () => {
+        const typed = els.settingModel.value.trim();
+        const opts = Array.from(els.settingModelPreset.options).map((o) => o.value);
+        els.settingModelPreset.value = opts.includes(typed) ? typed : '__custom__';
+      });
+
+      els.refreshModelsBtn.addEventListener('click', handleRefreshModels);
 
       els.toggleKeyVisibilityBtn.addEventListener('click', () => {
         els.settingApiKey.type = els.settingApiKey.type === 'password' ? 'text' : 'password';

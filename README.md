@@ -19,9 +19,9 @@ A minimal, single-file AI text humanizer that runs completely in your browser (B
 
 | Provider | Default Model | Notes |
 | --- | --- | --- |
-| **OpenAI** | `gpt-4o-mini` | Uses `https://api.openai.com/v1/chat/completions` |
-| **Anthropic Claude** | `claude-sonnet-4-5` | Uses direct browser access header (`anthropic-dangerous-direct-browser-access: true`); temperature capped at `1.0` per Anthropic API |
-| **Google Gemini** | `gemini-2.0-flash` | Uses Gemini's OpenAI-compatible endpoint |
-| **OpenRouter** | `openai/gpt-4o-mini` | Uses `https://openrouter.ai/api/v1/chat/completions` |
-| **Groq** | `llama-3.3-70b-versatile` | Uses `https://api.groq.com/openai/v1/chat/completions` |
+| **OpenAI** | `gpt-4o-mini` | Uses `https://api.openai.com/v1/chat/completions` + preset & live model list |
+| **Anthropic Claude** | `claude-sonnet-4-5` | Uses direct browser access header (`anthropic-dangerous-direct-browser-access: true`); temperature capped at `1.0` |
+| **Google Gemini** | `gemini-2.5-flash` | Free-tier friendly via Gemini's OpenAI-compatible endpoint + preset & live list |
+| **OpenRouter** | `openrouter/free` | Free Auto-Router (`$0` balance) + `:free` presets & live model list refresh |
+| **Groq** | `llama-3.3-70b-versatile` | Free-tier ultra-fast LPU presets (`llama-3.1-8b-instant`, `gpt-oss-120b`) + live list |
 | **Custom (OpenAI-compatible)** | `gpt-4o-mini` | Configurable base URL for any OpenAI-compatible endpoint |
